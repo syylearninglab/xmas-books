@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SYY 精選親子共讀書櫃</title>
-<meta name="description" content="SYY 學習實驗室手邊現貨童書，線上選書下單，確認後就出貨；聖誕選書團購也能一起下單。">
+<meta name="description" content="SYY 學習實驗室手邊現貨童書，線上選書下單，確認後就出貨。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SYY精選親子共讀書櫃">
 <meta property="og:description" content="讀過才敢上架的好書，禾流、信誼、采實……和 SYY 一起充實您的親子共讀書櫃，點我選書！">
@@ -647,21 +647,9 @@ function maxFor(b) {
   const prev = (S.editing && S.editing.prev[b.id]) || 0;
   return Math.min(per, b.remaining + prev);
 }
-// 對應的聖誕書（現貨書單 N 欄「聖誕書號」）
-function twinOf(b) {
-  if (isX(b) || !b.xmasId) return null;
-  const x = S.byId[b.xmasId];
-  return x && isX(x) && x.price ? x : null;
-}
-// 這張書卡實際要買的書：聖誕書以聖誕書櫃為主 → 聖誕團購期間，對應的書一律用聖誕書的書名、團購價、聖誕團購單下單
-// （聖誕團購截止後，現貨有定價才改回現貨價賣）
-function targetOf(b) {
-  const x = twinOf(b);
-  if (x && (!b.price || (S.xs && S.xs.isOpen))) return x;
-  return b.price ? b : null;
-}
-// 書卡上顯示的書名：用聖誕書賣的時候，書名跟聖誕書櫃一樣
-function titleOf(b) { const t = targetOf(b); return t && t !== b && isX(t) ? t.title : b.title; }
+// 這張書卡實際要買的書：有定價就是它自己，沒定價（null）就顯示「私訊詢價」
+// （2026-12-15 聖誕團購結束，拿掉現貨書和聖誕書共用庫存的 twinOf／titleOf）
+function targetOf(b) { return b.price ? b : null; }
 const ageKey = b => { if (isX(b)) return 'X'; const a = AGES.find(x => x.label.replace(/\s/g,'') === String(b.age).replace(/\s/g,'').replace('-', '–')); return a ? a.k : String(b.id).charAt(1).toUpperCase(); };
 const ageColor = k => ({ A:'var(--A)', B:'var(--B)', C:'var(--C)', X:'var(--x-pine)' })[k] || 'var(--navy)';
 const pubName = b => (!b.publisher || b.publisher === '—' || b.publisher === '待確認') ? '其他' : (PUB_ALIAS[b.publisher] || b.publisher);
@@ -685,7 +673,6 @@ function flagHtml(b, t) {
 function priceHtml(b, t) {
   if (!t) return `<span class="ask">私訊SYY官方LINE <a href="${LINE_OA}" target="_blank" rel="noopener">@970xwzkg</a> 詢優惠價🥰</span>`;
   const p = `<span class="price num"><small>$</small>${t.price}</span>`;
-  if (t !== b) return p + '<span class="twin">🎄 聖誕團購價</span>';
   return p + (isX(b) && b.list > b.price ? `<span class="list num">$${b.list}</span>` : '');
 }
 function badgesHtml(b) {
@@ -707,7 +694,7 @@ function visible() {
     if (S.inStock && isOut(targetOf(b) || b)) return false;
     if (S.tags.size && ![...S.tags].every(t => (b.tags || []).includes(t))) return false;
     if (S.pub && pubName(b) !== S.pub) return false;
-    if (q && !(b.id + ' ' + b.title + ' ' + titleOf(b) + ' ' + b.publisher).toLowerCase().includes(q)) return false;
+    if (q && !(b.id + ' ' + b.title + ' ' + b.publisher).toLowerCase().includes(q)) return false;
     return true;
   });
 }
@@ -758,7 +745,7 @@ function fmtDeadline(iso) {
 }
 
 function cardHtml(b) {
-  const t = targetOf(b), title = titleOf(b);
+  const t = targetOf(b), title = b.title;
   const q = t ? (S.cart[t.id] || 0) : 0, max = t ? maxFor(t) : 0;
   const open = t && setOf(t.kind) && setOf(t.kind).isOpen;
   const control = !t ? ''
@@ -920,7 +907,7 @@ function openDetail(id) {
   const kv = [pubName(b) !== '其他' ? b.publisher : '', isX(b) ? b.category : '', b.age || '', stockTxt, ...(isX(b) ? b.xtags : (b.tags || []))].filter(Boolean);
   openSheet('書籍介紹', `<div class="detail ${isX(b)?'xm':''}" style="--c:${ageColor(k)}">
     <div class="bigc">${b.cover ? `<img src="${esc(b.cover)}" alt="${esc(b.title)} 封面">` : `<div class="cover" style="position:absolute;inset:0;aspect-ratio:auto;background:none;border:0"><div class="ph" style="font-size:22px">${esc(b.title)}</div></div>`}<span class="code">${esc(b.id)}</span></div>
-    <h3 class="title" style="font-size:18px">${esc(titleOf(b))}</h3>
+    <h3 class="title" style="font-size:18px">${esc(b.title)}</h3>
     ${b.tagline ? `<div class="tagline">${esc(b.tagline)}</div>` : ''}
     ${b.desc ? `<p class="desc">${esc(b.desc)}</p>` : ''}
     <div class="kv">${kv.map(x => `<span>${esc(x)}</span>`).join('')}</div>
